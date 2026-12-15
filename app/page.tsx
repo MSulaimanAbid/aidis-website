@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import DataSphere from "@/components/DataSphere";
 import IntroPreloader from "@/components/IntroPreloader";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
@@ -81,10 +80,7 @@ export default function Home() {
       {/* Intro-to-Header Logo Animation */}
       <IntroPreloader onComplete={handleIntroComplete} />
 
-      {/* Global Living Data Stream */}
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-65">
-        <DataSphere />
-      </div>
+     
 
       {/* Top Navigation */}
       <Navbar introDone={introDone} />

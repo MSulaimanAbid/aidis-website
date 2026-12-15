@@ -4,13 +4,6 @@ import { useEffect, useRef } from "react";
 // @ts-ignore: Three.js types
 import * as THREE from "three";
 
-const PALETTE = {
-  deepViolet: new THREE.Color("#440D5B"),
-  electricPurple: new THREE.Color("#9B4DFF"),
-  softLavender: new THREE.Color("#C9A7FF"),
-  mint: new THREE.Color("#36E6B0"),
-};
-
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -40,209 +33,303 @@ export default function DataSphere() {
         powerPreference: "high-performance",
       });
     } catch {
-      // Graceful fallback if WebGL is unavailable
       return;
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.setSize(width, height);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
-    camera.position.set(0, 0, 10);
 
-    const streamGroup = new THREE.Group();
-    scene.add(streamGroup);
+    const getResponsiveFraming = (w: number, h: number) => {
+      const mobile = w < 640;
+      const tablet = w >= 640 && w < 1024;
+      const aspect = w / Math.max(1, h);
+      return {
+        fov: mobile ? 52 : tablet ? 46 : 42,
+        baseZ: mobile ? 14.5 : tablet ? 12.2 : 10.8,
+        scale: mobile
+          ? 0.66
+          : tablet
+            ? 0.84
+            : Math.min(1.05, Math.max(0.88, aspect * 0.58)),
+      };
+    };
 
-    // Responsive particle & node counts
-    const particleCount = isMobile ? 1100 : isTablet ? 2000 : 3200;
-    const nodeCount = isMobile ? 30 : isTablet ? 48 : 72;
+    let currentFraming = getResponsiveFraming(width, height);
+    const camera = new THREE.PerspectiveCamera(
+      currentFraming.fov,
+      width / height,
+      0.1,
+      100
+    );
+    camera.position.set(0, 1.8, currentFraming.baseZ);
 
     // -------------------------------------------------------------------------
-    // 1. LUMINOUS STREAM PARTICLES (Custom soft-glow ShaderMaterial)
+    // LIGHTING (Restrained AIDIS Purple & Lavender)
     // -------------------------------------------------------------------------
-    const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
-    const sizes = new Float32Array(particleCount);
-    const alphas = new Float32Array(particleCount);
+    const ambientLight = new THREE.AmbientLight("#2B1040", 1.4);
+    scene.add(ambientLight);
 
-    interface ParticleMeta {
-      t: number;
-      strand: number;
-      speed: number;
-      radius: number;
-      angle: number;
-      zJitter: number;
-      gridIndex: number;
-    }
+    const keyLight = new THREE.DirectionalLight("#C9A7FF", 2.2);
+    keyLight.position.set(5, 8, 6);
+    scene.add(keyLight);
 
-    const particleMeta: ParticleMeta[] = [];
+    const rimLight = new THREE.DirectionalLight("#9B4DFF", 1.8);
+    rimLight.position.set(-6, 4, -5);
+    scene.add(rimLight);
 
-    for (let i = 0; i < particleCount; i++) {
-      const strand = i % 3;
-      const isMint = i % 37 === 0; // ~2.7% mint accent, used very sparingly
-      const isLavender = !isMint && i % 4 === 0;
-      const baseColor = isMint
-        ? PALETTE.mint
-        : isLavender
-          ? PALETTE.softLavender
-          : PALETTE.electricPurple;
+    const accentPoint = new THREE.PointLight("#9B4DFF", 3.5, 18);
+    accentPoint.position.set(0, 2.5, 3);
+    scene.add(accentPoint);
 
-      colors[i * 3] = baseColor.r;
-      colors[i * 3 + 1] = baseColor.g;
-      colors[i * 3 + 2] = baseColor.b;
+    // -------------------------------------------------------------------------
+    // UNIFIED 3D DATA LANDSCAPE GROUP
+    // -------------------------------------------------------------------------
+    const landscapeGroup = new THREE.Group();
+    landscapeGroup.scale.setScalar(currentFraming.scale);
+    scene.add(landscapeGroup);
 
-      sizes[i] = isMint ? 2.8 : 1.2 + Math.random() * 2.2;
-      alphas[i] = isMint ? 0.85 : 0.35 + Math.random() * 0.55;
+    // 1. VERTICAL 3D BARS (Hundreds of purple columns)
+    const cols = isMobile ? 12 : isTablet ? 18 : 24;
+    const rows = isMobile ? 6 : isTablet ? 8 : 10;
+    const barCount = cols * rows;
 
-      particleMeta.push({
-        t: Math.random(),
-        strand,
-        speed: 0.025 + Math.random() * 0.045,
-        radius: 0.15 + Math.random() * 0.65,
-        angle: Math.random() * Math.PI * 2,
-        zJitter: (Math.random() - 0.5) * 1.6,
-        gridIndex: i,
-      });
-    }
+    const barGeometry = new THREE.BoxGeometry(0.24, 1, 0.24);
+    // Shift pivot to bottom so bars grow upward cleanly
+    barGeometry.translate(0, 0.5, 0);
 
-    const particleGeometry = new THREE.BufferGeometry();
-    particleGeometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(positions, 3)
-    );
-    particleGeometry.setAttribute(
-      "aColor",
-      new THREE.BufferAttribute(colors, 3)
-    );
-    particleGeometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
-    particleGeometry.setAttribute(
-      "aAlpha",
-      new THREE.BufferAttribute(alphas, 1)
-    );
-
-    const particleMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uPixelRatio: {
-          value: Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2),
-        },
-        uGlowBoost: { value: 1.0 },
-      },
-      vertexShader: `
-        attribute float aSize;
-        attribute vec3 aColor;
-        attribute float aAlpha;
-        uniform float uPixelRatio;
-        varying vec3 vColor;
-        varying float vAlpha;
-
-        void main() {
-          vColor = aColor;
-          vAlpha = aAlpha;
-          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * uPixelRatio * (18.0 / -mvPosition.z);
-          gl_Position = projectionMatrix * mvPosition;
-        }
-      `,
-      fragmentShader: `
-        uniform float uGlowBoost;
-        varying vec3 vColor;
-        varying float vAlpha;
-
-        void main() {
-          float dist = length(gl_PointCoord - vec2(0.5));
-          if (dist > 0.5) discard;
-          float glow = smoothstep(0.5, 0.0, dist);
-          glow = pow(glow, 1.6);
-          gl_FragColor = vec4(vColor * uGlowBoost, glow * vAlpha);
-        }
-      `,
+    const barMaterial = new THREE.MeshStandardMaterial({
+      color: "#440D5B",
+      emissive: "#240638",
+      emissiveIntensity: 0.6,
+      roughness: 0.32,
+      metalness: 0.55,
       transparent: true,
+      opacity: 0.92,
+    });
+
+    const barsMesh = new THREE.InstancedMesh(barGeometry, barMaterial, barCount);
+    landscapeGroup.add(barsMesh);
+
+    interface BarMeta {
+      col: number;
+      row: number;
+      x: number;
+      z: number;
+      baseHeight: number;
+      phase: number;
+    }
+
+    const barMeta: BarMeta[] = [];
+    const dummy = new THREE.Object3D();
+    const barColor = new THREE.Color();
+
+    const spacingX = isMobile ? 0.62 : 0.68;
+    const spacingZ = 0.68;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
+        const x = (c - (cols - 1) / 2) * spacingX;
+        const z = (r - (rows - 1) / 2) * spacingZ;
+        const wave =
+          Math.sin(c * 0.48 + r * 0.65) * 0.75 +
+          Math.cos(c * 0.25 - r * 0.4) * 0.45;
+        const baseHeight = Math.max(0.55, 1.55 + wave);
+
+        barMeta.push({
+          col: c,
+          row: r,
+          x,
+          z,
+          baseHeight,
+          phase: c * 0.35 + r * 0.5,
+        });
+
+        // Subtle color variation across the landscape
+        const t = c / Math.max(1, cols - 1);
+        barColor.set("#440D5B").lerp(new THREE.Color("#9B4DFF"), t * 0.55);
+        barsMesh.setColorAt(idx, barColor);
+      }
+    }
+    if (barsMesh.instanceColor) {
+      barsMesh.instanceColor.needsUpdate = true;
+    }
+
+    // 2. 3D GRAPH LINE & CONNECTED DATA POINTS
+    const graphPointCount = cols;
+    const graphPoints: THREE.Vector3[] = [];
+    for (let c = 0; c < graphPointCount; c++) {
+      const x = (c - (cols - 1) / 2) * spacingX;
+      const y =
+        2.1 +
+        Math.sin(c * 0.52) * 0.72 +
+        Math.cos(c * 0.28) * 0.35;
+      const z = Math.sin(c * 0.4) * 0.55;
+      graphPoints.push(new THREE.Vector3(x, y, z));
+    }
+
+    const graphCurve = new THREE.CatmullRomCurve3(graphPoints);
+    const graphTubeGeometry = new THREE.TubeGeometry(
+      graphCurve,
+      96,
+      0.038,
+      10,
+      false
+    );
+    const graphMaterial = new THREE.MeshStandardMaterial({
+      color: "#C9A7FF",
+      emissive: "#9B4DFF",
+      emissiveIntensity: 1.1,
+      roughness: 0.2,
+      metalness: 0.3,
+    });
+    const graphMesh = new THREE.Mesh(graphTubeGeometry, graphMaterial);
+    landscapeGroup.add(graphMesh);
+
+    // Connected data point spheres along the graph
+    const nodeGeometry = new THREE.SphereGeometry(0.085, 16, 16);
+    const nodeMaterial = new THREE.MeshStandardMaterial({
+      color: "#FFFFFF",
+      emissive: "#C9A7FF",
+      emissiveIntensity: 1.25,
+      roughness: 0.15,
+      metalness: 0.2,
+    });
+    const nodesMesh = new THREE.InstancedMesh(
+      nodeGeometry,
+      nodeMaterial,
+      graphPointCount
+    );
+    landscapeGroup.add(nodesMesh);
+
+    for (let i = 0; i < graphPointCount; i++) {
+      const p = graphPoints[i];
+      dummy.position.copy(p);
+      dummy.scale.setScalar(i % 5 === 0 ? 1.25 : 1.0);
+      dummy.updateMatrix();
+      nodesMesh.setMatrixAt(i, dummy.matrix);
+    }
+    nodesMesh.instanceMatrix.needsUpdate = true;
+
+    // 3. CURVED 3D DATA RIBBONS FLOWING THROUGH THE LANDSCAPE
+    const ribbonMeshes: THREE.Mesh[] = [];
+    const ribbonGeometries: THREE.TubeGeometry[] = [];
+    const ribbonMaterials: THREE.MeshStandardMaterial[] = [];
+
+    const ribbonConfigs = [
+      { yOffset: 1.15, zOffset: -0.95, amp: 0.55, color: "#9B4DFF", opacity: 0.42 },
+      { yOffset: 1.65, zOffset: 0.85, amp: 0.65, color: "#C9A7FF", opacity: 0.32 },
+      { yOffset: 0.85, zOffset: 0.15, amp: 0.45, color: "#36E6B0", opacity: 0.22 },
+    ];
+
+    const spanX = (cols - 1) * spacingX + 1.6;
+
+    for (let rIdx = 0; rIdx < ribbonConfigs.length; rIdx++) {
+      const cfg = ribbonConfigs[rIdx];
+      const pts: THREE.Vector3[] = [];
+      const segments = 24;
+      for (let s = 0; s <= segments; s++) {
+        const u = s / segments;
+        const x = (u - 0.5) * spanX;
+        const y =
+          cfg.yOffset +
+          Math.sin(u * Math.PI * 2.5 + rIdx * 1.4) * cfg.amp;
+        const z =
+          cfg.zOffset +
+          Math.cos(u * Math.PI * 2 + rIdx * 1.1) * 0.75;
+        pts.push(new THREE.Vector3(x, y, z));
+      }
+
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tubeGeo = new THREE.TubeGeometry(curve, 80, 0.065, 8, false);
+      // Flatten tube into an elegant 3D ribbon
+      tubeGeo.scale(1, 0.28, 1.4);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: cfg.color,
+        emissive: cfg.color,
+        emissiveIntensity: 0.65,
+        roughness: 0.25,
+        metalness: 0.4,
+        transparent: true,
+        opacity: cfg.opacity,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(tubeGeo, mat);
+      landscapeGroup.add(mesh);
+      ribbonMeshes.push(mesh);
+      ribbonGeometries.push(tubeGeo);
+      ribbonMaterials.push(mat);
+    }
+
+    // 4. SUBTLE ATMOSPHERIC PARTICLES
+    const dustCount = isMobile ? 80 : 180;
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * (spanX + 4);
+      dustPositions[i * 3 + 1] = Math.random() * 4.5 - 0.5;
+      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 7.0;
+    }
+    const dustGeometry = new THREE.BufferGeometry();
+    dustGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(dustPositions, 3)
+    );
+    const dustMaterial = new THREE.PointsMaterial({
+      color: "#C9A7FF",
+      size: 0.045,
+      transparent: true,
+      opacity: 0.35,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
+    const dustPoints = new THREE.Points(dustGeometry, dustMaterial);
+    landscapeGroup.add(dustPoints);
 
-    const particles = new THREE.Points(particleGeometry, particleMaterial);
-    streamGroup.add(particles);
+    // Center the landscape vertically
+    landscapeGroup.position.y = 0;
 
-    // -------------------------------------------------------------------------
-    // 2. NEURAL NETWORK NODES & DYNAMIC CONNECTIONS
-    // -------------------------------------------------------------------------
-    const nodePositions = new Float32Array(nodeCount * 3);
-    const nodeColors = new Float32Array(nodeCount * 3);
-    const nodeSizes = new Float32Array(nodeCount);
-    const nodeAlphas = new Float32Array(nodeCount);
-
-    interface NodeMeta {
-      t: number;
-      strand: number;
-      speed: number;
-      offsetY: number;
-      offsetZ: number;
+    // Populate initial bar matrices so Box3 measures the complete landscape
+    for (let i = 0; i < barCount; i++) {
+      const b = barMeta[i];
+      dummy.position.set(b.x, 0, b.z);
+      dummy.scale.set(1, b.baseHeight, 1);
+      dummy.updateMatrix();
+      barsMesh.setMatrixAt(i, dummy.matrix);
     }
+    barsMesh.instanceMatrix.needsUpdate = true;
 
-    const nodeMeta: NodeMeta[] = [];
+    // Compute actual bounding box to frame the complete 3D object
+    const boundingBox = new THREE.Box3().setFromObject(landscapeGroup);
+    const boxSize = new THREE.Vector3();
+    const boxCenter = new THREE.Vector3();
+    boundingBox.getSize(boxSize);
+    boundingBox.getCenter(boxCenter);
 
-    for (let i = 0; i < nodeCount; i++) {
-      const isMint = i % 15 === 0;
-      const c = isMint ? PALETTE.mint : PALETTE.softLavender;
-      nodeColors[i * 3] = c.r;
-      nodeColors[i * 3 + 1] = c.g;
-      nodeColors[i * 3 + 2] = c.b;
-      nodeSizes[i] = isMint ? 4.8 : 3.6;
-      nodeAlphas[i] = 0.75;
+    const computeFitDistance = (w: number, h: number, fovDeg: number) => {
+      const aspect = w / Math.max(1, h);
+      const mobile = w < 640;
+      const tablet = w >= 640 && w < 1024;
+      const margin = mobile ? 1.28 : tablet ? 1.22 : 1.18;
+      const vFov = THREE.MathUtils.degToRad(fovDeg);
+      const distY = (boxSize.y * 0.5 * margin) / Math.tan(vFov * 0.5);
+      const distX =
+        (boxSize.x * 0.5 * margin) / (Math.tan(vFov * 0.5) * aspect);
+      return Math.max(distY, distX) + boxSize.z * 0.5;
+    };
 
-      nodeMeta.push({
-        t: i / nodeCount,
-        strand: i % 3,
-        speed: 0.015 + (i % 5) * 0.004,
-        offsetY: ((i % 7) - 3) * 0.18,
-        offsetZ: ((i % 5) - 2) * 0.25,
-      });
-    }
-
-    const nodeGeometry = new THREE.BufferGeometry();
-    nodeGeometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(nodePositions, 3)
-    );
-    nodeGeometry.setAttribute(
-      "aColor",
-      new THREE.BufferAttribute(nodeColors, 3)
-    );
-    nodeGeometry.setAttribute("aSize", new THREE.BufferAttribute(nodeSizes, 1));
-    nodeGeometry.setAttribute(
-      "aAlpha",
-      new THREE.BufferAttribute(nodeAlphas, 1)
-    );
-
-    const nodes = new THREE.Points(nodeGeometry, particleMaterial);
-    streamGroup.add(nodes);
-
-    // Pre-allocated LineSegments for neural connections (no per-frame allocations)
-    const maxConnections = nodeCount * 3;
-    const linePositions = new Float32Array(maxConnections * 6);
-    const lineGeometry = new THREE.BufferGeometry();
-    lineGeometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(linePositions, 3)
-    );
-    lineGeometry.setDrawRange(0, 0);
-
-    const lineMaterial = new THREE.LineBasicMaterial({
-      color: "#9B4DFF",
-      transparent: true,
-      opacity: 0.18,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-
-    const connectionLines = new THREE.LineSegments(lineGeometry, lineMaterial);
-    streamGroup.add(connectionLines);
+    let fitDistance = computeFitDistance(width, height, currentFraming.fov);
+    camera.position.set(boxCenter.x, boxCenter.y + 1.2, fitDistance);
+    camera.lookAt(boxCenter);
 
     // -------------------------------------------------------------------------
-    // 3. SCROLL & POINTER STATE
+    // SCROLL & POINTER STATE
     // -------------------------------------------------------------------------
     let targetScroll = 0;
     let smoothScroll = 0;
@@ -251,10 +338,31 @@ export default function DataSphere() {
     let smoothPointerX = 0;
     let smoothPointerY = 0;
 
+    let sectionStops = [0, 0.25, 0.5, 0.75, 1];
+
+    const measureSectionStops = () => {
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll <= 0) {
+        sectionStops = [0, 0.25, 0.5, 0.75, 1];
+        return;
+      }
+      const ids = ["home", "services", "portfolio", "about", "contact"];
+      const measured = ids.map((id, idx) => {
+        const el = document.getElementById(id);
+        if (!el) return idx / (ids.length - 1);
+        return Math.max(0, Math.min(1, el.offsetTop / maxScroll));
+      });
+      sectionStops = measured;
+    };
+
     const updateScrollTarget = () => {
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
-      targetScroll = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
+      targetScroll =
+        maxScroll > 0
+          ? Math.max(0, Math.min(1, window.scrollY / maxScroll))
+          : 0;
     };
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -262,6 +370,7 @@ export default function DataSphere() {
       pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
     };
 
+    measureSectionStops();
     updateScrollTarget();
     window.addEventListener("scroll", updateScrollTarget, { passive: true });
     if (!isMobile) {
@@ -275,11 +384,14 @@ export default function DataSphere() {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio, w < 640 ? 1.5 : 2);
+      currentFraming = getResponsiveFraming(w, h);
+      camera.fov = currentFraming.fov;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      fitDistance = computeFitDistance(w, h, currentFraming.fov);
+      measureSectionStops();
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h);
-      particleMaterial.uniforms.uPixelRatio.value = dpr;
     };
 
     const resizeObserver = new ResizeObserver(handleResize);
@@ -287,27 +399,47 @@ export default function DataSphere() {
     window.addEventListener("resize", handleResize);
 
     // -------------------------------------------------------------------------
-    // 4. CONTINUOUS 5-SCENE CHOREOGRAPHY
+    // CONTINUOUS CINEMATIC ANIMATION LOOP
     // -------------------------------------------------------------------------
     let animationId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
+    const targetCamPos = new THREE.Vector3(
+      boxCenter.x,
+      boxCenter.y + 1.2,
+      fitDistance
+    );
+    const currentLookAt = boxCenter.clone();
+    const targetLookAt = boxCenter.clone();
 
     const updateScene = (delta: number) => {
       elapsed += delta;
 
-      // Smooth scroll & pointer damping
-      const damp = Math.min(1, delta * 5.5);
+      const damp = Math.min(1, delta * 4.5);
       smoothScroll += (targetScroll - smoothScroll) * damp;
       smoothPointerX += (pointerX - smoothPointerX) * Math.min(1, delta * 3.0);
       smoothPointerY += (pointerY - smoothPointerY) * Math.min(1, delta * 3.0);
 
-      // Scene weights across scroll [0..1]
-      // 01 Home: 0.00 - 0.22
-      // 02 Services: 0.22 - 0.45 (3 separated strands)
-      // 03 Portfolio: 0.45 - 0.68 (structured geometric lattice)
-      // 04 About: 0.68 - 0.86 (unified interconnected torus-ribbon)
-      // 05 Contact: 0.86 - 1.00 (converging focal point)
+      // Animate bar heights gently
+      for (let i = 0; i < barCount; i++) {
+        const b = barMeta[i];
+        const pulse = Math.sin(elapsed * 1.1 + b.phase) * 0.18;
+        const h = Math.max(0.35, b.baseHeight + pulse);
+
+        dummy.position.set(b.x, 0, b.z);
+        dummy.scale.set(1, h, 1);
+        dummy.updateMatrix();
+        barsMesh.setMatrixAt(i, dummy.matrix);
+      }
+      barsMesh.instanceMatrix.needsUpdate = true;
+
+      // Subtle ribbon undulation
+      for (let rIdx = 0; rIdx < ribbonMeshes.length; rIdx++) {
+        ribbonMeshes[rIdx].position.y =
+          Math.sin(elapsed * 0.6 + rIdx * 1.2) * 0.08;
+      }
+
+      // Section-aware continuous camera choreography
       const wServices =
         smoothstep(0.14, 0.28, smoothScroll) *
         (1 - smoothstep(0.4, 0.52, smoothScroll));
@@ -319,168 +451,64 @@ export default function DataSphere() {
         (1 - smoothstep(0.84, 0.92, smoothScroll));
       const wContact = smoothstep(0.84, 0.98, smoothScroll);
 
-      // Subtle camera & group parallax
-      camera.position.x = smoothPointerX * 0.35;
-      camera.position.y = -smoothPointerY * 0.25;
-      camera.lookAt(0, 0, 0);
+      // Section-mapped 5-keyframe camera choreography (Hero -> Services -> Portfolio -> About -> Contact)
+      const keyframes = [
+        { camX: 0, camY: 1.4, camZ: 0, lookX: 0, lookY: 0.1, scale: 1.0, rotY: 0, rotX: 0 },
+        { camX: 1.65, camY: 2.1, camZ: 0.8, lookX: 0.45, lookY: 0.15, scale: 0.88, rotY: 0.16, rotX: 0.03 },
+        { camX: -1.75, camY: 1.15, camZ: -1.35, lookX: -0.4, lookY: 0.25, scale: 1.06, rotY: -0.18, rotX: 0.07 },
+        { camX: 0.75, camY: 2.0, camZ: 1.4, lookX: 0.2, lookY: 0.1, scale: 0.92, rotY: 0.1, rotX: 0.02 },
+        { camX: 0, camY: 0.95, camZ: -0.55, lookX: 0, lookY: -0.05, scale: 0.95, rotY: 0, rotX: -0.03 },
+      ];
 
-      streamGroup.rotation.y =
-        Math.sin(elapsed * 0.15) * 0.08 + smoothScroll * 0.35;
-      streamGroup.rotation.x = Math.cos(elapsed * 0.12) * 0.04;
-
-      // Lighting intensity boost at Contact convergence
-      particleMaterial.uniforms.uGlowBoost.value = 1.0 + wContact * 0.35;
-      lineMaterial.opacity = 0.14 + wPortfolio * 0.18 + wAbout * 0.12 - wContact * 0.08;
-
-      const posAttr = particleGeometry.getAttribute(
-        "position"
-      ) as THREE.BufferAttribute;
-      const posArr = posAttr.array as Float32Array;
-
-      const spreadX = isMobile ? 7.5 : 13.5;
-
-      for (let i = 0; i < particleCount; i++) {
-        const m = particleMeta[i];
-        m.t = (m.t + m.speed * delta) % 1;
-
-        const u = m.t; // [0..1] along stream
-        const xBase = (u - 0.5) * spreadX;
-
-        // Scene 01 (Home): Flowing 3D helical ribbon
-        const homeAngle = u * Math.PI * 3.5 + elapsed * 0.45 + m.strand * 2.1;
-        const homeX = xBase;
-        const homeY =
-          Math.sin(homeAngle) * 1.25 + Math.cos(m.angle) * m.radius * 0.65;
-        const homeZ =
-          Math.cos(homeAngle) * 1.4 + Math.sin(m.angle) * m.radius * 0.8 + m.zJitter;
-
-        // Scene 02 (Services): 3 distinct separated strands
-        const strandOffset = (m.strand - 1) * 1.65;
-        const servX = xBase;
-        const servY =
-          strandOffset + Math.sin(u * Math.PI * 2.5 + elapsed * 0.5 + m.strand) * 0.38;
-        const servZ = Math.cos(u * Math.PI * 2 + m.strand) * 0.7 + m.zJitter * 0.4;
-
-        // Scene 03 (Portfolio): Structured geometric wave / lattice
-        const cols = isMobile ? 22 : 40;
-        const col = m.gridIndex % cols;
-        const row = Math.floor(m.gridIndex / cols) % 12;
-        const portX = ((col / cols) - 0.5) * (spreadX * 0.85);
-        const portY = ((row / 12) - 0.5) * 4.2 + Math.sin(col * 0.35 + elapsed * 0.8) * 0.35;
-        const portZ = Math.cos(col * 0.35 + row * 0.4 + elapsed * 0.6) * 0.9;
-
-        // Scene 04 (About): Unified interconnected torus-ribbon
-        const torusU = u * Math.PI * 2 + elapsed * 0.2;
-        const torusV = m.angle + elapsed * 0.3;
-        const R = isMobile ? 2.1 : 3.0;
-        const r = 0.65;
-        const aboutX = (R + r * Math.cos(torusV)) * Math.cos(torusU);
-        const aboutY = (R + r * Math.cos(torusV)) * Math.sin(torusU) * 0.65;
-        const aboutZ = r * Math.sin(torusV);
-
-        // Scene 05 (Contact): Converging toward central focal point
-        const convRadius = 0.35 + m.radius * 0.8;
-        const convAngle = m.angle + elapsed * 0.7 + u * Math.PI * 2;
-        const contactX = Math.cos(convAngle) * convRadius * 1.2;
-        const contactY = Math.sin(convAngle) * convRadius * 0.8;
-        const contactZ = Math.sin(u * Math.PI * 2 + elapsed) * 0.6;
-
-        // Blend smoothly between scenes
-        let x = homeX;
-        let y = homeY;
-        let z = homeZ;
-
-        x = THREE.MathUtils.lerp(x, servX, wServices);
-        y = THREE.MathUtils.lerp(y, servY, wServices);
-        z = THREE.MathUtils.lerp(z, servZ, wServices);
-
-        x = THREE.MathUtils.lerp(x, portX, wPortfolio);
-        y = THREE.MathUtils.lerp(y, portY, wPortfolio);
-        z = THREE.MathUtils.lerp(z, portZ, wPortfolio);
-
-        x = THREE.MathUtils.lerp(x, aboutX, wAbout);
-        y = THREE.MathUtils.lerp(y, aboutY, wAbout);
-        z = THREE.MathUtils.lerp(z, aboutZ, wAbout);
-
-        x = THREE.MathUtils.lerp(x, contactX, wContact);
-        y = THREE.MathUtils.lerp(y, contactY, wContact);
-        z = THREE.MathUtils.lerp(z, contactZ, wContact);
-
-        posArr[i * 3] = x;
-        posArr[i * 3 + 1] = y;
-        posArr[i * 3 + 2] = z;
-      }
-
-      posAttr.needsUpdate = true;
-
-      // Update neural nodes
-      const nodeAttr = nodeGeometry.getAttribute(
-        "position"
-      ) as THREE.BufferAttribute;
-      const nodeArr = nodeAttr.array as Float32Array;
-
-      for (let i = 0; i < nodeCount; i++) {
-        const nm = nodeMeta[i];
-        nm.t = (nm.t + nm.speed * delta) % 1;
-        const u = nm.t;
-
-        const homeX = (u - 0.5) * spreadX * 0.9;
-        const homeY = Math.sin(u * Math.PI * 3 + elapsed * 0.4 + nm.strand) * 1.1 + nm.offsetY;
-        const homeZ = Math.cos(u * Math.PI * 3 + nm.strand) * 1.1 + nm.offsetZ;
-
-        const servY = (nm.strand - 1) * 1.65 + Math.sin(u * Math.PI * 2 + elapsed * 0.4) * 0.3;
-        const aboutAngle = u * Math.PI * 2 + elapsed * 0.2;
-        const aboutX = Math.cos(aboutAngle) * (isMobile ? 2.1 : 3.0);
-        const aboutY = Math.sin(aboutAngle) * (isMobile ? 1.4 : 2.0);
-
-        let nx = THREE.MathUtils.lerp(homeX, aboutX, wAbout);
-        let ny = THREE.MathUtils.lerp(homeY, servY, wServices);
-        ny = THREE.MathUtils.lerp(ny, aboutY, wAbout);
-        let nz = THREE.MathUtils.lerp(homeZ, 0, wContact * 0.8);
-
-        nx = THREE.MathUtils.lerp(nx, Math.cos(u * Math.PI * 2 + elapsed) * 0.6, wContact);
-        ny = THREE.MathUtils.lerp(ny, Math.sin(u * Math.PI * 2 + elapsed) * 0.5, wContact);
-
-        nodeArr[i * 3] = nx;
-        nodeArr[i * 3 + 1] = ny;
-        nodeArr[i * 3 + 2] = nz;
-      }
-      nodeAttr.needsUpdate = true;
-
-      // Update dynamic neural connections
-      let lineVertexIndex = 0;
-      const maxDistSq = isMobile ? 3.2 : 4.0;
-
-      for (let i = 0; i < nodeCount && lineVertexIndex < maxConnections * 2; i++) {
-        const ax = nodeArr[i * 3];
-        const ay = nodeArr[i * 3 + 1];
-        const az = nodeArr[i * 3 + 2];
-
-        for (let j = i + 1; j < nodeCount && lineVertexIndex < maxConnections * 2; j++) {
-          const dx = ax - nodeArr[j * 3];
-          const dy = ay - nodeArr[j * 3 + 1];
-          const dz = az - nodeArr[j * 3 + 2];
-          const distSq = dx * dx + dy * dy + dz * dz;
-
-          if (distSq < maxDistSq) {
-            linePositions[lineVertexIndex * 3] = ax;
-            linePositions[lineVertexIndex * 3 + 1] = ay;
-            linePositions[lineVertexIndex * 3 + 2] = az;
-            lineVertexIndex++;
-
-            linePositions[lineVertexIndex * 3] = nodeArr[j * 3];
-            linePositions[lineVertexIndex * 3 + 1] = nodeArr[j * 3 + 1];
-            linePositions[lineVertexIndex * 3 + 2] = nodeArr[j * 3 + 2];
-            lineVertexIndex++;
-          }
+      let segIdx = 0;
+      for (let i = 0; i < sectionStops.length - 1; i++) {
+        if (smoothScroll >= sectionStops[i]) {
+          segIdx = i;
         }
       }
+      const startStop = sectionStops[segIdx];
+      const endStop = sectionStops[segIdx + 1] ?? 1;
+      const rawT =
+        endStop > startStop
+          ? (smoothScroll - startStop) / (endStop - startStop)
+          : 0;
+      const t = smoothstep(0, 1, rawT);
+      const k0 = keyframes[segIdx];
+      const k1 = keyframes[Math.min(keyframes.length - 1, segIdx + 1)];
 
-      const linePosAttr = lineGeometry.getAttribute(
-        "position"
-      ) as THREE.BufferAttribute;
-      linePosAttr.needsUpdate = true;
-      lineGeometry.setDrawRange(0, lineVertexIndex);
+      const camX =
+        boxCenter.x + THREE.MathUtils.lerp(k0.camX, k1.camX, t) + smoothPointerX * 0.35;
+      const camY =
+        boxCenter.y + THREE.MathUtils.lerp(k0.camY, k1.camY, t) - smoothPointerY * 0.22;
+      const camZ =
+        fitDistance + THREE.MathUtils.lerp(k0.camZ, k1.camZ, t);
+
+      targetCamPos.set(camX, camY, camZ);
+      camera.position.lerp(targetCamPos, damp);
+
+      targetLookAt.set(
+        boxCenter.x + THREE.MathUtils.lerp(k0.lookX, k1.lookX, t),
+        boxCenter.y + THREE.MathUtils.lerp(k0.lookY, k1.lookY, t),
+        boxCenter.z
+      );
+      currentLookAt.lerp(targetLookAt, damp);
+      camera.lookAt(currentLookAt);
+
+      const targetScale =
+        currentFraming.scale * THREE.MathUtils.lerp(k0.scale, k1.scale, t);
+      const nextScale = THREE.MathUtils.lerp(
+        landscapeGroup.scale.x,
+        targetScale,
+        damp
+      );
+      landscapeGroup.scale.setScalar(nextScale);
+
+      landscapeGroup.rotation.y =
+        Math.sin(elapsed * 0.12) * 0.05 + THREE.MathUtils.lerp(k0.rotY, k1.rotY, t);
+      landscapeGroup.rotation.x =
+        Math.cos(elapsed * 0.1) * 0.025 + THREE.MathUtils.lerp(k0.rotX, k1.rotX, t);
+
+      dustPoints.rotation.y = elapsed * 0.02;
 
       renderer.render(scene, camera);
     };
@@ -504,11 +532,16 @@ export default function DataSphere() {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("resize", handleResize);
 
-      particleGeometry.dispose();
-      particleMaterial.dispose();
+      barGeometry.dispose();
+      barMaterial.dispose();
+      graphTubeGeometry.dispose();
+      graphMaterial.dispose();
       nodeGeometry.dispose();
-      lineGeometry.dispose();
-      lineMaterial.dispose();
+      nodeMaterial.dispose();
+      ribbonGeometries.forEach((g) => g.dispose());
+      ribbonMaterials.forEach((m) => m.dispose());
+      dustGeometry.dispose();
+      dustMaterial.dispose();
       renderer.dispose();
 
       if (renderer.domElement.parentNode === container) {
