@@ -1,0 +1,26 @@
+# AIDIS Website - Project Tools & Dependencies
+# Note: This is a Next.js (Node.js/TypeScript) project managed via package.json.
+
+# Runtime & Core Framework
+next==16.5.1
+react==19.3.1
+react-dom==19.3.1
+
+# UI, Icons, Animations & 3D Graphics
+lucide-react==1.91.0
+motion==15.0.2
+three==0.187.0
+
+# Styling
+tailwindcss==4.3.3
+@tailwindcss/turbopack==4.3.3
+
+# Language & Type Definitions
+typescript==5
+@types/node==20
+@types/react==19
+@types/react-dom==19
+
+# Linting
+eslint==10
+eslint-config-next==16.5.1
