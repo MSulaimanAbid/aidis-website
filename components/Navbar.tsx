@@ -2,11 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { Menu, X } from "lucide-react";
 
-/**
- * Adjustable Header Logo Settings
- * - HEADER_LOGO_SIZE_CLASS: Controls compact top-left logo dimensions (e.g. h-8 w-8 or h-9 w-9).
- */
 const HEADER_LOGO_SIZE_CLASS = "h-8 w-8";
 
 interface NavbarProps {
@@ -23,6 +20,7 @@ const NAV_LINKS = [
 
 export default function Navbar({ introDone }: NavbarProps) {
   const [activeSection, setActiveSection] = useState("home");
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const sectionIds = NAV_LINKS.map((link) => link.id);
@@ -51,15 +49,15 @@ export default function Navbar({ introDone }: NavbarProps) {
   }, []);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-purple-500/10 bg-[#16051F]/80 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-[#16051F]/80 backdrop-blur-md">
       <nav
         aria-label="Primary Navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 md:px-10"
+        className="mx-auto flex h-18 max-w-6xl items-center justify-between px-6 md:px-10"
       >
-        {/* Top-left compact brand mark + AIDIS. */}
+        {/* Top-left brand mark + wordmark */}
         <a
           href="#home"
-          className="flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+          className="flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B4DFF]"
         >
           <div
             id="header-logo-target"
@@ -71,18 +69,18 @@ export default function Navbar({ introDone }: NavbarProps) {
               width={36}
               height={36}
               priority
-              className={`h-full w-full object-contain drop-shadow-[0_0_12px_rgba(168,85,247,0.45)] ${
+              className={`h-full w-full object-contain ${
                 introDone ? "opacity-100" : "opacity-0"
               }`}
             />
           </div>
-          <span className="text-xl font-bold tracking-widest text-white md:text-2xl">
-            AIDIS<span className="text-purple-400">.</span>
+          <span className="text-lg font-semibold tracking-[0.18em] text-white">
+            AIDIS<span className="text-[#9B4DFF]">.</span>
           </span>
         </a>
 
-        {/* Center navigation links with active section indicator */}
-        <div className="hidden items-center gap-1.5 rounded-full border border-purple-500/20 bg-white/[0.03] p-1.5 backdrop-blur-md md:flex">
+        {/* Desktop navigation links */}
+        <div className="hidden items-center gap-8 md:flex">
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
             return (
@@ -90,26 +88,73 @@ export default function Navbar({ introDone }: NavbarProps) {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+                className={`relative py-1 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-purple-600/35 text-white shadow-[0_0_12px_rgba(168,85,247,0.3)]"
-                    : "text-gray-300 hover:text-white"
+                    ? "text-white"
+                    : "text-white/60 hover:text-white"
                 }`}
               >
                 {link.label}
+                {isActive && (
+                  <span className="absolute inset-x-0 -bottom-0.5 h-px bg-[#9B4DFF]" />
+                )}
               </a>
             );
           })}
         </div>
 
-        {/* Top-right CTA */}
-        <a
-          href="#contact"
-          className="rounded-full bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-500"
-        >
-          Let&apos;s Talk
-        </a>
+        {/* Desktop CTA + Mobile menu toggle */}
+        <div className="flex items-center gap-3">
+          <a
+            href="#contact"
+            className="hidden rounded-full border border-[#9B4DFF]/50 bg-[#9B4DFF]/15 px-5 py-2 text-sm font-medium text-white transition hover:border-[#9B4DFF] hover:bg-[#9B4DFF] sm:inline-flex"
+          >
+            Let&apos;s Talk
+          </a>
+
+          <button
+            type="button"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-white/80 transition hover:border-white/25 hover:text-white md:hidden"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </nav>
+
+      {/* Mobile navigation drawer */}
+      {mobileOpen && (
+        <div className="border-t border-white/[0.06] bg-[#16051F]/95 px-6 py-5 backdrop-blur-md md:hidden">
+          <div className="flex flex-col gap-3">
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-[#9B4DFF]/15 text-white"
+                      : "text-white/70 hover:bg-white/[0.04] hover:text-white"
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+            <a
+              href="#contact"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 inline-flex justify-center rounded-full bg-[#9B4DFF] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#8A38F5]"
+            >
+              Let&apos;s Talk
+            </a>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

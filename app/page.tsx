@@ -1,17 +1,73 @@
 "use client";
+
 import { useCallback, useState } from "react";
 import DataSphere from "@/components/DataSphere";
 import IntroPreloader from "@/components/IntroPreloader";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
-
-import { motion } from "motion/react";
 import {
-  ChartNoAxesCombined,
+  ArrowRight,
   BrainCircuit,
+  ChartNoAxesCombined,
   Code2,
 } from "lucide-react";
 
+const SERVICES = [
+  {
+    number: "01",
+    title: "Data Science & Analytics",
+    description:
+      "Turn complex data into clear, actionable insights through analytics, visualization, and predictive modeling.",
+    icon: ChartNoAxesCombined,
+  },
+  {
+    number: "02",
+    title: "Artificial Intelligence",
+    description:
+      "Build intelligent systems using machine learning, deep learning, and modern AI architectures.",
+    icon: BrainCircuit,
+  },
+  {
+    number: "03",
+    title: "Software Development",
+    description:
+      "Engineer modern, reliable, and scalable software experiences tailored for businesses and people.",
+    icon: Code2,
+  },
+];
+
+const CONCEPTS = [
+  {
+    number: "01",
+    category: "DATA ANALYTICS",
+    title: "Business Intelligence",
+    description:
+      "Transforming business data into clear insights through interactive dashboards and structured visualization.",
+    tags: ["Python", "Power BI", "Analytics"],
+  },
+  {
+    number: "02",
+    category: "MACHINE LEARNING",
+    title: "Predictive Intelligence",
+    description:
+      "Using machine learning models to discover underlying patterns and support smarter, faster decisions.",
+    tags: ["Python", "ML", "AI"],
+  },
+  {
+    number: "03",
+    category: "WEB DEVELOPMENT",
+    title: "Digital Experiences",
+    description:
+      "Designing modern, responsive, and user-focused web applications with clean engineering.",
+    tags: ["React", "Next.js", "UI/UX"],
+  },
+];
+
+const APPROACH_STEPS = [
+  { number: "01", title: "Data", detail: "Understand the information" },
+  { number: "02", title: "Intelligence", detail: "Discover meaningful insights" },
+  { number: "03", title: "Innovation", detail: "Build practical solutions" },
+];
 
 export default function Home() {
   const [introDone, setIntroDone] = useState(false);
@@ -21,366 +77,259 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#16051F] text-white">
-      {/* Intro-to-Header Logo Animation (runs once on initial load) */}
+    <main className="relative isolate min-h-screen bg-[#16051F] text-white">
+      {/* Intro-to-Header Logo Animation */}
       <IntroPreloader onComplete={handleIntroComplete} />
 
       {/* Global Living Data Stream */}
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-70">
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-65">
         <DataSphere />
       </div>
 
-      {/* Animated Purple Glow */}
-      <div className="pointer-events-none absolute left-1/2 top-40 -z-10 h-96 w-96 -translate-x-1/2 animate-pulse rounded-full bg-purple-600/20 blur-[120px]" />
-
-      <div className="pointer-events-none absolute right-0 top-96 -z-10 h-72 w-72 animate-pulse rounded-full bg-violet-500/10 blur-[100px]" />
-
-      {/* Top Header */}
+      {/* Top Navigation */}
       <Navbar introDone={introDone} />
 
-      {/* Single-Page Hero Section */}
+      {/* Hero Section */}
       <HeroSection introDone={introDone} />
 
-      
-{/* Services Section */}
-<section
-  id="services"
-  className="relative isolate flex min-h-screen flex-col justify-center px-6 pb-12 pt-24 md:px-10"
->
-  <div className="mx-auto w-full max-w-7xl">
-
-    <div className="mb-10 text-center">
-      <p className="mb-4 text-sm tracking-[0.4em] text-purple-300">
-        OUR EXPERTISE
-      </p>
-
-      <h2 className="text-4xl font-bold md:text-5xl">
-        What We <span className="text-purple-400">Do</span>
-      </h2>
-
-      <p className="mx-auto mt-5 max-w-xl text-gray-400">
-        We combine data, intelligence, and technology to
-        create solutions for tomorrow.
-      </p>
-    </div>
-
-    <div className="grid gap-8 md:grid-cols-3">
-
-      {[
-        {
-          title: "Data Science & Analytics",
-          description:
-            "Turn complex data into useful insights through analytics, visualization, and predictive modeling.",
-          icon: ChartNoAxesCombined,
-        },
-        {
-          title: "Artificial Intelligence",
-          description:
-            "Build intelligent solutions using machine learning, deep learning, and modern AI technologies.",
-          icon: BrainCircuit,
-        },
-        {
-          title: "Software Development",
-          description:
-            "Create modern, reliable, and scalable software experiences for businesses and people.",
-          icon: Code2,
-        },
-      ].map((service) => {
-        const Icon = service.icon;
-
-        return (
-          <motion.div
-            key={service.title}
-            whileHover={{ y: -12, scale: 1.03 }}
-            transition={{ duration: 0.3 }}
-            className="group rounded-2xl border border-purple-900/70 bg-[#220B30]/80 p-9 transition-colors hover:border-purple-400"
-          >
-
-            <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-xl bg-purple-600/20 text-purple-300 transition-colors group-hover:bg-purple-600 group-hover:text-white">
-              <Icon size={28} strokeWidth={1.8} />
-            </div>
-
-            <h3 className="text-xl font-semibold text-white">
-              {service.title}
-            </h3>
-
-            <p className="mt-4 leading-7 text-gray-400">
-              {service.description}
-            </p>
-
-            <div className="mt-8 text-sm font-semibold text-purple-300">
-              Explore Service →
-            </div>
-
-          </motion.div>
-        );
-      })}
-
-    </div>
-  </div>
-</section>
-
-
-{/* Portfolio Section */}
-<section
-  id="portfolio"
-  className="relative isolate flex min-h-screen flex-col justify-center px-6 pb-12 pt-24 md:px-10"
->
-  <div className="mx-auto w-full max-w-7xl">
-
-    <div className="mb-16 text-center">
-      <p className="mb-4 text-sm tracking-[0.4em] text-purple-300">
-        OUR WORK
-      </p>
-
-      <h2 className="text-4xl font-bold md:text-5xl">
-        Featured <span className="text-purple-400">Projects</span>
-      </h2>
-
-      <p className="mx-auto mt-5 max-w-xl text-gray-400">
-        Exploring ideas and building intelligent digital solutions.
-      </p>
-    </div>
-
-    <div className="grid gap-8 md:grid-cols-3">
-
-      {[
-        {
-          number: "01",
-          category: "DATA ANALYTICS",
-          title: "Business Intelligence",
-          description:
-            "Transforming business data into clear insights through interactive dashboards and visualization.",
-          tags: ["Python", "Power BI", "Analytics"],
-        },
-        {
-          number: "02",
-          category: "MACHINE LEARNING",
-          title: "Predictive Intelligence",
-          description:
-            "Using machine learning models to discover patterns and support smarter decisions.",
-          tags: ["Python", "ML", "AI"],
-        },
-        {
-          number: "03",
-          category: "WEB DEVELOPMENT",
-          title: "Digital Experiences",
-          description:
-            "Designing modern, responsive, and user-friendly digital experiences.",
-          tags: ["React", "Next.js", "UI/UX"],
-        },
-      ].map((project) => (
-        <motion.div
-          key={project.number}
-          whileHover={{ y: -10 }}
-          transition={{ duration: 0.3 }}
-          className="group overflow-hidden rounded-2xl border border-purple-900/70 bg-[#220B30] transition hover:border-purple-400"
-        >
-
-          <div className="flex h-48 items-center justify-center bg-gradient-to-br from-purple-900/70 via-[#220B30] to-[#16051F]">
-            <span className="text-7xl font-bold text-purple-400/30 transition group-hover:text-purple-400/70">
-              {project.number}
-            </span>
-          </div>
-
-          <div className="p-8">
-
-            <p className="text-xs tracking-[0.3em] text-purple-300">
-              {project.category}
-            </p>
-
-            <h3 className="mt-4 text-2xl font-bold">
-              {project.title}
-            </h3>
-
-            <p className="mt-4 leading-7 text-gray-400">
-              {project.description}
-            </p>
-
-            <div className="mt-7 flex flex-wrap gap-2">
-              {project.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-purple-800 px-3 py-1 text-xs text-purple-300"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-          </div>
-        </motion.div>
-      ))}
-
-    </div>
-  </div>
-</section>
-
-
-
-{/* About AIDIS Section */}
-<section
-  id="about"
-  className="relative isolate flex min-h-screen flex-col justify-center overflow-hidden px-6 pb-12 pt-24 md:px-10"
->
-  <div className="mx-auto grid w-full max-w-7xl items-center gap-16 md:grid-cols-2">
-
-    {/* Left Content */}
-    <motion.div
-      initial={{ opacity: 0, x: -40 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.8 }}
-    >
-      <p className="mb-4 text-sm tracking-[0.4em] text-purple-300">
-        WHO WE ARE
-      </p>
-
-      <h2 className="text-4xl font-bold leading-tight md:text-5xl">
-        Technology With
-        <span className="block text-purple-400">
-          A Purpose.
-        </span>
-      </h2>
-
-      <p className="mt-7 leading-8 text-gray-400">
-        AIDIS is a technology-focused company driven by data,
-        artificial intelligence, and software innovation.
-        We aim to turn complex challenges into practical
-        digital solutions.
-      </p>
-
-      <p className="mt-5 leading-8 text-gray-400">
-        Our focus is on building useful, intelligent, and
-        reliable technology that helps businesses move forward.
-      </p>
-
-      <a
-        href="#contact"
-        className="mt-9 inline-block rounded-full border border-purple-500 px-7 py-3 font-semibold text-purple-300 transition hover:bg-purple-600 hover:text-white"
+      {/* Services Section */}
+      <section
+        id="services"
+        className="relative z-10 border-t border-white/[0.06] py-24 md:py-32"
       >
-        Get to Know Us →
-      </a>
-    </motion.div>
-
-    {/* Right Visual Panel */}
-    <motion.div
-      initial={{ opacity: 0, x: 40 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.8 }}
-      className="relative"
-    >
-      <div className="absolute inset-0 rounded-3xl bg-purple-600/20 blur-3xl" />
-
-      <div className="relative space-y-5 rounded-3xl border border-purple-800/60 bg-[#220B30] p-8 md:p-12">
-
-        <div className="mb-10 flex items-center justify-between">
-          <span className="text-sm tracking-[0.3em] text-purple-300">
-            THE AIDIS APPROACH
-          </span>
-          <span className="h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_15px_#36E6B0]" />
-        </div>
-
-        {[
-          { number: "01", title: "DATA", detail: "Understand the information" },
-          { number: "02", title: "INTELLIGENCE", detail: "Discover meaningful insights" },
-          { number: "03", title: "INNOVATION", detail: "Build practical solutions" },
-        ].map((item, index) => (
-          <motion.div
-            key={item.number}
-            whileHover={{ x: 8 }}
-            className="flex items-center gap-5 rounded-xl border border-purple-900/70 bg-[#16051F] p-5"
-          >
-            <span className="text-sm text-purple-400">
-              {item.number}
-            </span>
-
-            <div>
-              <h3 className="font-bold tracking-widest text-white">
-                {item.title}
-              </h3>
-              <p className="mt-1 text-sm text-gray-400">
-                {item.detail}
+        <div className="mx-auto max-w-6xl px-6 md:px-10">
+          <div className="mb-16 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <p className="mb-3 font-mono text-xs tracking-[0.25em] text-[#C9A7FF]/80">
+                OUR EXPERTISE
               </p>
+              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                What We <span className="text-[#C9A7FF]">Do</span>
+              </h2>
             </div>
-          </motion.div>
-        ))}
+            <p className="max-w-md text-sm leading-relaxed text-white/60 sm:text-base">
+              We combine data, intelligence, and software engineering to build
+              dependable solutions for tomorrow.
+            </p>
+          </div>
 
-        <div className="pt-5 text-center text-sm tracking-[0.4em] text-purple-300">
-          THINK • BUILD • TRANSFORM
+          <div className="grid gap-10 md:grid-cols-3 md:gap-8">
+            {SERVICES.map((service) => {
+              const Icon = service.icon;
+              return (
+                <div
+                  key={service.title}
+                  className="group border-t border-white/15 pt-8 transition-colors hover:border-[#9B4DFF]/70"
+                >
+                  <div className="mb-6 flex items-center justify-between">
+                    <span className="font-mono text-xs tracking-widest text-[#C9A7FF]/70">
+                      {service.number}
+                    </span>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.02] text-[#C9A7FF] transition-colors group-hover:border-[#9B4DFF]/50 group-hover:bg-[#9B4DFF]/10">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                  </div>
+
+                  <h3 className="text-xl font-semibold tracking-tight text-white">
+                    {service.title}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-relaxed text-white/60">
+                    {service.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </div>
+      </section>
 
-      </div>
-    </motion.div>
+      {/* Portfolio / Selected Concepts Section */}
+      <section
+        id="portfolio"
+        className="relative z-10 border-t border-white/[0.06] py-24 md:py-32"
+      >
+        <div className="mx-auto max-w-6xl px-6 md:px-10">
+          <div className="mb-16 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <p className="mb-3 font-mono text-xs tracking-[0.25em] text-[#C9A7FF]/80">
+                SELECTED CONCEPTS
+              </p>
+              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                Our <span className="text-[#C9A7FF]">Capabilities</span>
+              </h2>
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-white/60 sm:text-base">
+              Representative solution concepts demonstrating how we apply
+              analytics, machine learning, and modern web engineering.
+            </p>
+          </div>
 
-  </div>
-</section>
+          <div className="grid gap-6 md:grid-cols-3">
+            {CONCEPTS.map((concept) => (
+              <article
+                key={concept.number}
+                className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-white/[0.02] p-7 transition-colors hover:border-[#9B4DFF]/50 hover:bg-white/[0.03]"
+              >
+                <div>
+                  <div className="mb-8 flex items-center justify-between">
+                    <span className="font-mono text-xs tracking-[0.2em] text-[#C9A7FF]/80">
+                      {concept.category}
+                    </span>
+                    <span className="font-mono text-xs text-white/35">
+                      {concept.number}
+                    </span>
+                  </div>
 
+                  <h3 className="text-xl font-semibold tracking-tight text-white">
+                    {concept.title}
+                  </h3>
 
-{/* Contact Section */}
-<section
-  id="contact"
-  className="relative isolate flex min-h-screen flex-col justify-center overflow-hidden px-6 pb-12 pt-24 md:px-10"
->
-  <div className="absolute left-1/2 top-20 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-purple-600/20 blur-[120px]" />
+                  <p className="mt-3 text-sm leading-relaxed text-white/60">
+                    {concept.description}
+                  </p>
+                </div>
 
-  <motion.div
-    initial={{ opacity: 0, y: 30 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.8 }}
-    className="mx-auto max-w-4xl rounded-3xl border border-purple-800/60 bg-[#220B30]/80 p-8 text-center md:p-16"
-  >
-    <p className="mb-5 text-sm tracking-[0.4em] text-purple-300">
-      LET'S CONNECT
-    </p>
+                <div className="mt-8 flex flex-wrap gap-2 border-t border-white/[0.06] pt-5">
+                  {concept.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-white/10 px-3 py-1 font-mono text-[11px] text-white/70"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <h2 className="text-4xl font-bold md:text-6xl">
-      Have an Idea?
-      <span className="mt-2 block text-purple-400">
-        Let's Build It.
-      </span>
-    </h2>
+      {/* About Section */}
+      <section
+        id="about"
+        className="relative z-10 border-t border-white/[0.06] py-24 md:py-32"
+      >
+        <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 md:px-10 lg:grid-cols-12 lg:gap-16">
+          {/* Left Content */}
+          <div className="lg:col-span-6">
+            <p className="mb-3 font-mono text-xs tracking-[0.25em] text-[#C9A7FF]/80">
+              ABOUT AIDIS
+            </p>
+            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Technology Built With{" "}
+              <span className="text-[#C9A7FF]">Clarity and Purpose.</span>
+            </h2>
 
-    <p className="mx-auto mt-7 max-w-xl leading-8 text-gray-400">
-      Have a project, a business challenge, or an idea?
-      Let's explore how data and technology can help bring it to life.
-    </p>
+            <p className="mt-6 text-base leading-relaxed text-white/65">
+              AIDIS is a technology-focused software house working across data
+              science, artificial intelligence, analytics, and software
+              development.
+            </p>
 
-    <a
-      href="mailto:YOUR_EMAIL_HERE"
-      className="mt-10 inline-block rounded-full bg-purple-600 px-9 py-4 font-semibold text-white transition hover:scale-105 hover:bg-purple-500"
-    >
-      Contact AIDIS →
-    </a>
+            <p className="mt-4 text-base leading-relaxed text-white/65">
+              Our focus is on building useful, intelligent, and reliable
+              systems that help businesses understand their data and move
+              forward with confidence.
+            </p>
 
-    <p className="mt-6 text-sm text-gray-500">
-      We look forward to hearing from you.
-    </p>
-  </motion.div>
-</section>
-      
-  {/* Footer */}
-<footer className="border-t border-purple-900/60 px-8 py-10">
+            <a
+              href="#contact"
+              className="group mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-3 text-sm font-medium text-white transition hover:border-[#9B4DFF] hover:bg-[#9B4DFF]/15"
+            >
+              <span>Get to Know Us</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </div>
 
-  <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
+          {/* Right Panel: The AIDIS Approach */}
+          <div className="lg:col-span-6">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-7 sm:p-9">
+              <div className="mb-7 flex items-center justify-between border-b border-white/[0.06] pb-5">
+                <span className="font-mono text-xs tracking-[0.25em] text-[#C9A7FF]/85">
+                  THE AIDIS APPROACH
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 rounded-full bg-[#36E6B0]"
+                />
+              </div>
 
-    <h2 className="text-3xl font-bold tracking-widest">
-      AIDIS<span className="text-purple-400">.</span>
-    </h2>
+              <div className="divide-y divide-white/[0.06]">
+                {APPROACH_STEPS.map((item) => (
+                  <div
+                    key={item.number}
+                    className="flex items-baseline gap-5 py-4 first:pt-0 last:pb-0"
+                  >
+                    <span className="font-mono text-xs text-[#C9A7FF]/70">
+                      {item.number}
+                    </span>
+                    <div>
+                      <h3 className="text-base font-medium tracking-wide text-white">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-sm text-white/55">
+                        {item.detail}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
-    <p className="text-sm text-gray-500">
-      Data. Technology. Innovation.
-    </p>
+              <div className="mt-7 border-t border-white/[0.06] pt-5 font-mono text-xs tracking-[0.25em] text-white/45">
+                THINK · BUILD · TRANSFORM
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <p className="text-sm text-gray-500">
-      © 2026 AIDIS. All rights reserved.
-    </p>
+      {/* Contact Section */}
+      <section
+        id="contact"
+        className="relative z-10 border-t border-white/[0.06] py-24 md:py-32"
+      >
+        <div className="mx-auto max-w-6xl px-6 md:px-10">
+          <div className="mx-auto max-w-2xl rounded-2xl border border-white/[0.08] bg-white/[0.02] px-7 py-14 text-center sm:px-12 sm:py-16">
+            <p className="mb-3 font-mono text-xs tracking-[0.25em] text-[#C9A7FF]/80">
+              LET&apos;S CONNECT
+            </p>
+            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Have an Idea? Let&apos;s Build It.
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/60 sm:text-base">
+              Whether you are exploring data analytics, AI systems, or custom
+              software, we would be glad to hear from you.
+            </p>
 
-  </div>
-</footer>
+            <a
+              href="#home"
+              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-[#9B4DFF] px-7 py-3.5 text-sm font-medium text-white transition hover:bg-[#8A38F5]"
+            >
+              <span>Start a Conversation</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </div>
+        </div>
+      </section>
 
-</main>
-);
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-white/[0.06] py-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-center md:flex-row md:px-10 md:text-left">
+          <span className="text-lg font-semibold tracking-[0.18em] text-white">
+            AIDIS<span className="text-[#9B4DFF]">.</span>
+          </span>
+
+          <p className="font-mono text-xs tracking-[0.2em] text-white/45">
+            DATA · TECHNOLOGY · INNOVATION
+          </p>
+
+          <p className="text-xs text-white/45">
+            © 2026 AIDIS. All rights reserved.
+          </p>
+        </div>
+      </footer>
+    </main>
+  );
 }

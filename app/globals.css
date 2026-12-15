@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #16051F;
+  --foreground: #ffffff;
 }
 
 @theme inline {
@@ -12,22 +12,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-
 /* =================================
-   AIDIS GLOBAL FUTURISTIC BACKGROUND
+   AIDIS GLOBAL VISUAL SYSTEM
 ================================= */
 
 html {
@@ -37,9 +23,11 @@ html {
 
 body {
   background: transparent;
-  color: white;
+  color: #ffffff;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   position: relative;
   isolation: isolate;
+  overflow-x: hidden;
 }
 
 /* Subtle digital grid */
@@ -51,10 +39,10 @@ body::before {
   pointer-events: none;
 
   background-image:
-    linear-gradient(rgba(168, 85, 247, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 85, 247, 0.07) 1px, transparent 1px);
+    linear-gradient(rgba(155, 77, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(155, 77, 255, 0.045) 1px, transparent 1px);
 
-  background-size: 55px 55px;
+  background-size: 64px 64px;
 
   mask-image: linear-gradient(
     to bottom,
